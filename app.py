@@ -1,3 +1,4 @@
+
 import streamlit as st
 
 st.set_page_config(
@@ -9,24 +10,28 @@ st.set_page_config(
 # ---------- CUSTOM DESIGN ----------
 st.markdown("""
 <style>
-<style>
+
+/* Main application */
 .stApp {
-    background: #10111B;
-    color: #F1F1F7;
+    background-color: var(--background-color);
+    color: var(--text-color);
 }
 
+/* Sidebar */
 [data-testid="stSidebar"] {
-    background: #171827;
+    background-color: var(--secondary-background-color);
 }
 
 [data-testid="stSidebar"] * {
-    color: #F1F1F7 !important;
+    color: var(--text-color);
 }
 
+/* Main container */
 .block-container {
     background: transparent;
 }
 
+/* Hero section */
 .hero {
     background: linear-gradient(120deg, #25234D, #51418E);
     border: 1px solid #51418E;
@@ -43,55 +48,59 @@ st.markdown("""
     color: #DAD5F8 !important;
 }
 
+/* Dashboard cards */
 .metric-card, .email-card {
-    background: #1C1D2D !important;
-    border: 1px solid #34354A !important;
+    background-color: var(--secondary-background-color);
+    border: 1px solid var(--secondary-background-color);
     border-radius: 16px;
     padding: 20px;
     margin-bottom: 12px;
+    color: var(--text-color);
 }
 
 .metric-card h2,
 .email-card h4 {
-    color: #C5B8FF !important;
+    color: var(--primary-color);
 }
 
 .metric-card p,
 .email-card p {
-    color: #D0D0DF !important;
+    color: var(--text-color);
 }
 
-h1, h2, h3, p, label {
-    color: #F1F1F7;
+/* Headings and text */
+h1, h2, h3, h4, p, label {
+    color: var(--text-color);
 }
 
+/* Text input */
 .stTextInput input {
-    background: #202135 !important;
-    color: white !important;
-    border: 1px solid #51418E !important;
+    background-color: var(--secondary-background-color);
+    color: var(--text-color);
+    border: 1px solid var(--primary-color);
 }
 
+/* Chat input */
 .stChatInput textarea {
-    background: #202135 !important;
-    color: white !important;
+    background-color: var(--secondary-background-color);
+    color: var(--text-color);
 }
 
+/* Buttons */
 .stButton button {
-    background: #7460D5 !important;
-    color: white !important;
+    background-color: var(--primary-color);
+    color: white;
     border: none;
     border-radius: 10px;
 }
 
+/* Chat messages */
 [data-testid="stChatMessage"] {
-    background: #1C1D2D;
+    background-color: var(--secondary-background-color);
     border-radius: 14px;
-    border: 1px solid #34354A;
+    border: 1px solid var(--secondary-background-color);
 }
 
-[data-testid="stAppViewContainer"] {
-    background: #10111B;
-}
 </style>
 """, unsafe_allow_html=True)
 
