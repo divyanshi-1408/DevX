@@ -1,11 +1,6 @@
 
-from sentence_transformers import CrossEncoder
-
-# Load reranking model
-
-reranker_model = CrossEncoder(
-    "cross-encoder/ms-marco-MiniLM-L-6-v2"
-)
+import re
+import math
 
 
 def rerank_results(query, results, n_results=3):
@@ -13,20 +8,30 @@ def rerank_results(query, results, n_results=3):
     if not results:
         return []
 
-    # Prepare query-document pairs
-    pairs = [
-        (query, result["document"])
-        for result in results
-    ]
+    query_words = set(
+        re.findall(r"\b\w+\b", query.lower())
+    )
 
-    # Calculate relevance scores
-    scores = reranker_model.predict(pairs)
+    if not query_words:
+        return results[:n_results]
 
-    # Attach scores to results
-    for i, result in enumerate(results):
-        result["rerank_score"] = float(scores[i])
+    for result in results:
 
-    # Sort by relevance score
+        document_words = set(
+            re.findall(
+                r"\b\w+\b",
+                result["document"].lower()
+            )
+        )
+
+        common_words = query_words.intersection(document_words)
+
+        score = len(common_words) / math.sqrt(
+            len(query_words) * max(len(document_words), 1)
+        )
+
+        result["rerank_score"] = score
+
     ranked_results = sorted(
         results,
         key=lambda x: x["rerank_score"],

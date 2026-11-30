@@ -1,5 +1,17 @@
 
+import sys
+from pathlib import Path
+
+sys.path.insert(
+    0,
+    str(Path(__file__).parent / "src" / "retrival")
+)
+
 import streamlit as st
+from answer_generator import generate_answer
+from embeddings import generate_embedding
+from vector_store import store_email
+
 
 st.set_page_config(
     page_title="MailMind AI",
@@ -7,17 +19,16 @@ st.set_page_config(
     layout="wide"
 )
 
+
 # ---------- CUSTOM DESIGN ----------
 st.markdown("""
 <style>
 
-/* Main application */
 .stApp {
     background-color: var(--background-color);
     color: var(--text-color);
 }
 
-/* Sidebar */
 [data-testid="stSidebar"] {
     background-color: var(--secondary-background-color);
 }
@@ -26,12 +37,10 @@ st.markdown("""
     color: var(--text-color);
 }
 
-/* Main container */
 .block-container {
     background: transparent;
 }
 
-/* Hero section */
 .hero {
     background: linear-gradient(120deg, #25234D, #51418E);
     border: 1px solid #51418E;
@@ -48,7 +57,6 @@ st.markdown("""
     color: #DAD5F8 !important;
 }
 
-/* Dashboard cards */
 .metric-card, .email-card {
     background-color: var(--secondary-background-color);
     border: 1px solid var(--secondary-background-color);
@@ -68,25 +76,21 @@ st.markdown("""
     color: var(--text-color);
 }
 
-/* Headings and text */
 h1, h2, h3, h4, p, label {
     color: var(--text-color);
 }
 
-/* Text input */
 .stTextInput input {
     background-color: var(--secondary-background-color);
     color: var(--text-color);
     border: 1px solid var(--primary-color);
 }
 
-/* Chat input */
 .stChatInput textarea {
     background-color: var(--secondary-background-color);
     color: var(--text-color);
 }
 
-/* Buttons */
 .stButton button {
     background-color: var(--primary-color);
     color: white;
@@ -94,11 +98,29 @@ h1, h2, h3, h4, p, label {
     border-radius: 10px;
 }
 
-/* Chat messages */
 [data-testid="stChatMessage"] {
     background-color: var(--secondary-background-color);
     border-radius: 14px;
     border: 1px solid var(--secondary-background-color);
+}
+
+/* Compact assistant response text */
+[data-testid="stChatMessage"] h1 {
+    font-size: 1.25rem !important;
+}
+
+[data-testid="stChatMessage"] h2 {
+    font-size: 1.1rem !important;
+}
+
+[data-testid="stChatMessage"] h3 {
+    font-size: 1rem !important;
+}
+
+[data-testid="stChatMessage"] p,
+[data-testid="stChatMessage"] li {
+    font-size: 0.92rem !important;
+    line-height: 1.5 !important;
 }
 
 </style>
@@ -169,7 +191,7 @@ if page == "Dashboard":
         <div class="metric-card">
         <p>🤖 ASSISTANT</p>
         <h2>Ready</h2>
-        <p>Demo search active</p>
+        <p>Retrieval backend connected</p>
         </div>
         """, unsafe_allow_html=True)
 
@@ -178,7 +200,7 @@ if page == "Dashboard":
         <div class="metric-card">
         <p>🔍 SEARCH</p>
         <h2>Active</h2>
-        <p>Keyword-based search</p>
+        <p>Hybrid email search</p>
         </div>
         """, unsafe_allow_html=True)
 
@@ -219,6 +241,7 @@ elif page == "AI Assistant":
             st.session_state.history = []
             st.rerun()
 
+    # Display conversation history
     for message in st.session_state.history:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
@@ -234,30 +257,60 @@ elif page == "AI Assistant":
             "content": question
         })
 
-        results = [
-            email for email in emails
-            if any(
-                word.lower() in (
-                    email["subject"] + " " +
-                    email["body"] + " " +
-                    email["sender"]
-                ).lower()
-                for word in question.split()
-                if len(word) > 2
-            )
-        ]
+        try:
+            # Store sample emails in local database
+            for index, email in enumerate(emails):
 
-        if results:
-            answer = "Here is what I found in your emails:\n\n"
-
-            for email in results:
-                answer += (
-                    "**📌 " + email["subject"] + "**\n\n"
-                    + "👤 " + email["sender"] + "\n\n"
-                    + email["body"] + "\n\n"
+                email_text = (
+                    f"Subject: {email.get('subject', 'No Subject')}\n"
+                    f"Sender: {email.get('sender', 'Unknown')}\n"
+                    f"Email Content: {email.get('body', '')}"
                 )
-        else:
-            answer = "I couldn't find a matching email in the sample data."
+
+                metadata = {
+                    "thread_id": str(email.get("thread_id", index)),
+                    "sender": str(email.get("sender", "Unknown")),
+                    "subject": str(email.get("subject", "No Subject")),
+                    "timestamp": str(
+                        email.get(
+                            "timestamp",
+                            email.get("date", "Not specified")
+                        )
+                    )
+                }
+
+                store_email(
+                    f"sample_{index}",
+                    email_text,
+                    generate_embedding(email_text),
+                    metadata
+                )
+
+            # Generate answer using retrieval backend
+            answer = generate_answer(question)
+
+            answer = answer.replace(
+                "===== OFFICIAL EMAIL INTELLIGENCE =====",
+                "### 📩 Email Search Results"
+            )
+
+            answer = answer.replace(
+                "===== RELEVANT EMAIL INFORMATION =====",
+                "### Relevant Emails"
+            )
+
+            answer = answer.replace(
+                "===== DECISION SUMMARY =====",
+                "### Decision Summary"
+            )
+
+            answer = answer.replace(
+                "===== SOURCE CITATIONS =====",
+                "### Sources"
+            )
+
+        except Exception as e:
+            answer = f"Something went wrong: {e}"
 
         st.session_state.history.append({
             "role": "assistant",
